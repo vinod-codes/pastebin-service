@@ -53,3 +53,14 @@ def init_db(path: Path = DB_PATH) -> None:
         )
 
 
+@contextmanager
+def get_conn():
+    """Yield a connection with dict-like rows, always closed afterwards."""
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    try:
+        yield conn
+    finally:
+        conn.close()
+
+
