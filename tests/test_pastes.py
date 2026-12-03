@@ -22,3 +22,18 @@ def fresh_db(tmp_path, monkeypatch):
     yield test_db
 
 
+@pytest.fixture
+def client():
+    return TestClient(app)
+
+
+def create(client, content="hello world", title="Test", expires_in="1d"):
+    resp = client.post("/pastes", json={
+        "content": content, "title": title, "expires_in": expires_in})
+    assert resp.status_code == 201, resp.text
+    return resp.json()
+
+
+# --- Create → view → raw --------------------------------------------------
+
+
