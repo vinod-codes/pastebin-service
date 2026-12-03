@@ -132,3 +132,22 @@ def _startup() -> None:
         sweep_expired(conn)
 
 
+def base_url(request: Request) -> str:
+    return str(request.base_url).rstrip("/")
+
+
+def make_paste(conn, content: str, title: str, expires_in: str) -> dict:
+    """Insert a paste row and return its public fields."""
+    delta = EXPIRIES[expires_in]
+    now = datetime.now(timezone.utc)
+    expires_at = now + delta if delta else None
+    paste_id = new_id()
+    conn.execute(
+        "INSERT INTO pastes (id, title, content, created_at, expires_at)"
+        " VALUES (?, ?, ?, ?, ?)",
+        (paste_id, title, content, now.isoformat(), iso(expires_at)),
+    )
+    conn.commit()
+    return {"id": paste_id, "expires_at": iso(expires_at)}
+
+
