@@ -263,3 +263,32 @@ def create_paste_form(
     return RedirectResponse(url=f"/p/{created['id']}", status_code=303)
 
 
+@app.get("/p/{paste_id}", response_class=HTMLResponse)
+def view_paste(paste_id: str):
+    """HTML view. Increments the view counter — raw views do not count."""
+    row = paste_or_404(paste_id)
+    with get_conn() as conn:
+        conn.execute("UPDATE pastes SET views = views + 1 WHERE id = ?",
+                     (paste_id,))
+        conn.commit()
+        views = conn.execute(
+            "SELECT views FROM pastes WHERE id = ?", (paste_id,)
+        ).fetchone()["views"]
+    # Escape user content so a paste can never inject HTML.
+    import html as html_lib
+
+    title = html_lib.escape(row["title"] or "Untitled paste")
+    content = html_lib.escape(row["content"])
+    expires = row["expires_at"] or "never"
+    return f"""<!DOCTYPE html>
+<html><head><title>{title} — Pastebin</title><style>{PAGE_CSS}</style></head>
+<body>
+<h1>{title}</h1>
+<p class="meta">{views} views &middot; created {row["created_at"][:16]} UTC
+&middot; expires {expires[:16] if expires != "never" else "never"}
+&middot; <a href="/p/{paste_id}/raw">raw</a></p>
+<pre>{content}</pre>
+<p><a href="/">Create another paste</a></p>
+</body></html>"""
+
+
