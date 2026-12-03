@@ -36,3 +36,20 @@ EXPIRIES = {
 }
 
 
+def init_db(path: Path = DB_PATH) -> None:
+    """Create the pastes table if it does not exist yet."""
+    with sqlite3.connect(path) as conn:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS pastes (
+                id         TEXT PRIMARY KEY,   -- short random id, e.g. 'k7Q2xP9a'
+                title      TEXT    NOT NULL DEFAULT '',
+                content    TEXT    NOT NULL,
+                created_at TEXT    NOT NULL,   -- ISO 8601 UTC
+                expires_at TEXT,                -- NULL = never expires
+                views      INTEGER NOT NULL DEFAULT 0
+            )
+            """
+        )
+
+
