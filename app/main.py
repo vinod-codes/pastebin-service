@@ -118,3 +118,17 @@ class PasteOut(BaseModel):
     expires_at: str | None
 
 
+# ---------------------------------------------------------------------------
+# App
+# ---------------------------------------------------------------------------
+
+app = FastAPI(title="Pastebin Service")
+
+
+@app.on_event("startup")
+def _startup() -> None:
+    init_db()
+    with get_conn() as conn:
+        sweep_expired(conn)
+
+
