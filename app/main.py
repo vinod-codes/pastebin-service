@@ -111,3 +111,10 @@ class PasteIn(BaseModel):
         return v
 
 
+class PasteOut(BaseModel):
+    id: str
+    url: str
+    raw_url: str
+    expires_at: str | None
+
+
