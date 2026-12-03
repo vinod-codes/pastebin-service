@@ -193,3 +193,20 @@ def create_paste(payload: PasteIn, request: Request):
     }
 
 
+# ---------------------------------------------------------------------------
+# HTML pages
+# ---------------------------------------------------------------------------
+
+PAGE_CSS = """
+body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto;
+       padding: 0 1rem; color: #222; }
+pre { background: #f4f4f4; padding: 1rem; overflow-x: auto; white-space: pre-wrap;
+      word-break: break-word; border-radius: 6px; }
+textarea, input, select { width: 100%; padding: .5rem; margin: .25rem 0 1rem;
+      box-sizing: border-box; font: inherit; }
+button { padding: .6rem 1.2rem; font: inherit; cursor: pointer; }
+.meta { color: #666; font-size: .9rem; }
+a { color: #2563eb; }
+"""
+
+
