@@ -58,3 +58,20 @@ def test_create_view_raw_flow(client):
     assert "text/plain" in raw.headers["content-type"]
 
 
+def test_never_expiry_has_null_expires_at(client):
+    created = create(client, "keep me", expires_in="never")
+    assert created["expires_at"] is None
+
+
+def test_default_expiry_is_1d(client):
+    resp = client.post("/pastes", json={"content": "x"})
+    assert resp.status_code == 201
+    expires = datetime.fromisoformat(resp.json()["expires_at"])
+    delta = expires - datetime.now(timezone.utc)
+    # Should expire roughly 24h from now (allow a few seconds of slack).
+    assert timedelta(hours=23, minutes=59) < delta < timedelta(hours=24, minutes=1)
+
+
+# --- View counter ---------------------------------------------------------
+
+
