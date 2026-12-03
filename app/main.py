@@ -292,3 +292,8 @@ def view_paste(paste_id: str):
 </body></html>"""
 
 
+@app.get("/p/{paste_id}/raw", response_class=PlainTextResponse)
+def raw_paste(paste_id: str):
+    """Plain-text content. Does NOT increment the view counter."""
+    row = paste_or_404(paste_id)
+    return PlainTextResponse(row["content"])
