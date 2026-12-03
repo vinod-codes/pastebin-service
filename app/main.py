@@ -245,3 +245,21 @@ def home():
 </body></html>"""
 
 
+@app.post("/pastes/form")
+def create_paste_form(
+    content: str = Form(...),
+    title: str = Form(""),
+    expires_in: str = Form("1d"),
+):
+    """Same as POST /pastes, but from the HTML form — redirects to the paste."""
+    if not content.strip():
+        raise HTTPException(status_code=422, detail="content must not be blank")
+    if expires_in not in EXPIRIES:
+        raise HTTPException(status_code=422, detail="invalid expires_in")
+    if len(content) > 100_000:
+        raise HTTPException(status_code=422, detail="content too long")
+    with get_conn() as conn:
+        created = make_paste(conn, content, title, expires_in)
+    return RedirectResponse(url=f"/p/{created['id']}", status_code=303)
+
+
