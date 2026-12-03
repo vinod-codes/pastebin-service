@@ -37,3 +37,24 @@ def create(client, content="hello world", title="Test", expires_in="1d"):
 # --- Create → view → raw --------------------------------------------------
 
 
+def test_create_view_raw_flow(client):
+    created = create(client, "print('hello')", "My snippet", "7d")
+    assert created["id"]
+    assert created["url"].endswith(f"/p/{created['id']}")
+    assert created["raw_url"].endswith(f"/p/{created['id']}/raw")
+    assert created["expires_at"] is not None
+
+    view = client.get(f"/p/{created['id']}")
+    assert view.status_code == 200
+    assert "My snippet" in view.text
+    # Content is HTML-escaped in the page (quotes become &#x27;), so check
+    # the escaped form — this also proves pastes cannot inject HTML.
+    assert "print(&#x27;hello&#x27;)" in view.text
+    assert "1 views" in view.text
+
+    raw = client.get(f"/p/{created['id']}/raw")
+    assert raw.status_code == 200
+    assert raw.text == "print('hello')"
+    assert "text/plain" in raw.headers["content-type"]
+
+
