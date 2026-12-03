@@ -151,3 +151,24 @@ def make_paste(conn, content: str, title: str, expires_in: str) -> dict:
     return {"id": paste_id, "expires_at": iso(expires_at)}
 
 
+def fetch_paste(paste_id: str) -> sqlite3.Row | None:
+    with get_conn() as conn:
+        return conn.execute(
+            "SELECT * FROM pastes WHERE id = ?", (paste_id,)
+        ).fetchone()
+
+
+def paste_or_404(paste_id: str) -> sqlite3.Row:
+    """A paste that is missing (or was swept as expired) is a 404 here.
+    The 410 case only happens when a row still exists but is past expiry —
+    that can only occur if the sweep has not run yet, so check explicitly."""
+    row = fetch_paste(paste_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="paste not found")
+    if row["expires_at"]:
+        expires = datetime.fromisoformat(row["expires_at"])
+        if expires <= datetime.now(timezone.utc):
+            raise HTTPException(status_code=410, detail="paste has expired")
+    return row
+
+
