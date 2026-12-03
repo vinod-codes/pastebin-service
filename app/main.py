@@ -64,3 +64,14 @@ def get_conn():
         conn.close()
 
 
+def sweep_expired(conn: sqlite3.Connection) -> None:
+    """Delete rows whose expiry has passed. Called at startup and on the
+    home page / paste creation, so expired pastes never linger in listings.
+    (Views deliberately do NOT sweep first: /p/{id} must be able to answer
+    410 Gone for a paste that has just expired instead of a plain 404.)"""
+    now = datetime.now(timezone.utc).isoformat()
+    conn.execute("DELETE FROM pastes WHERE expires_at IS NOT NULL AND expires_at <= ?",
+                 (now,))
+    conn.commit()
+
+
