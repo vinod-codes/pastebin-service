@@ -75,3 +75,12 @@ def sweep_expired(conn: sqlite3.Connection) -> None:
     conn.commit()
 
 
+def new_id() -> str:
+    """8 URL-safe characters — ~2^47 combinations, plenty for a demo."""
+    return secrets.token_urlsafe(6)[:8]
+
+
+def iso(dt: datetime | None) -> str | None:
+    return dt.isoformat() if dt else None
+
+
