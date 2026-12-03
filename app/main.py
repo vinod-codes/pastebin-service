@@ -84,3 +84,30 @@ def iso(dt: datetime | None) -> str | None:
     return dt.isoformat() if dt else None
 
 
+# ---------------------------------------------------------------------------
+# Models
+# ---------------------------------------------------------------------------
+
+
+class PasteIn(BaseModel):
+    """Payload for POST /pastes."""
+
+    content: str = Field(..., min_length=1, max_length=100_000)
+    title: str = ""
+    expires_in: str = "1d"
+
+    @field_validator("content")
+    @classmethod
+    def content_not_blank(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("content must not be blank")
+        return v
+
+    @field_validator("expires_in")
+    @classmethod
+    def valid_expiry(cls, v: str) -> str:
+        if v not in EXPIRIES:
+            raise ValueError("expires_in must be one of: 1h, 1d, 7d, never")
+        return v
+
+
