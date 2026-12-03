@@ -210,3 +210,38 @@ a { color: #2563eb; }
 """
 
 
+@app.get("/", response_class=HTMLResponse)
+def home():
+    """Form to create a paste + list of recent public pastes."""
+    with get_conn() as conn:
+        sweep_expired(conn)
+        rows = conn.execute(
+            "SELECT id, title, created_at, views FROM pastes"
+            " ORDER BY created_at DESC LIMIT 20"
+        ).fetchall()
+    items = "".join(
+        f'<li><a href="/p/{r["id"]}">{r["title"] or r["id"]}</a>'
+        f' <span class="meta">({r["views"]} views, {r["created_at"][:16]} UTC)</span></li>'
+        for r in rows
+    ) or "<li>No pastes yet — be the first.</li>"
+    return f"""<!DOCTYPE html>
+<html><head><title>Pastebin</title><style>{PAGE_CSS}</style></head>
+<body>
+<h1>Pastebin</h1>
+<form action="/pastes/form" method="post">
+  <label>Title (optional)<br><input name="title" maxlength="120"></label>
+  <label>Content<br><textarea name="content" rows="10" required></textarea></label>
+  <label>Expires in
+    <select name="expires_in">
+      <option value="1h">1 hour</option>
+      <option value="1d" selected>1 day</option>
+      <option value="7d">7 days</option>
+      <option value="never">Never</option>
+    </select></label>
+  <button type="submit">Create paste</button>
+</form>
+<h2>Recent pastes</h2>
+<ul>{items}</ul>
+</body></html>"""
+
+
