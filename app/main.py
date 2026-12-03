@@ -172,3 +172,24 @@ def paste_or_404(paste_id: str) -> sqlite3.Row:
     return row
 
 
+# ---------------------------------------------------------------------------
+# API
+# ---------------------------------------------------------------------------
+
+
+@app.post("/pastes", response_model=PasteOut, status_code=201)
+def create_paste(payload: PasteIn, request: Request):
+    """Create a paste. expires_in: 1h | 1d | 7d | never (default 1d)."""
+    with get_conn() as conn:
+        sweep_expired(conn)
+        created = make_paste(conn, payload.content, payload.title,
+                             payload.expires_in)
+    base = base_url(request)
+    return {
+        "id": created["id"],
+        "url": f"{base}/p/{created['id']}",
+        "raw_url": f"{base}/p/{created['id']}/raw",
+        "expires_at": created["expires_at"],
+    }
+
+
