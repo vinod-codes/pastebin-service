@@ -2,7 +2,7 @@
 
 Create a text paste, get a short shareable link, and let the paste expire on its own — no account, no storage that lives forever.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB) ![FastAPI](https://img.shields.io/badge/FastAPI-0.165-009688) ![Tests: 10 passing](https://img.shields.io/badge/tests-10%20passing-brightgreen)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB) ![FastAPI](https://img.shields.io/badge/FastAPI-0.165-009688) ![Tests: 12 passing](https://img.shields.io/badge/tests-12%20passing-brightgreen)
 
 ```text
 $ curl -X POST localhost:8000/pastes -H 'Content-Type: application/json' \
@@ -95,7 +95,7 @@ pastebin-service/
 │   ├── __init__.py
 │   └── main.py          # API, HTML pages, expiry + sweep logic
 ├── tests/
-│   └── test_pastes.py   # 10 tests: create/view/raw, view counter, expiry, errors
+│   └── test_pastes.py   # 12 tests: create/view/raw, view counter, expiry, errors, XSS escaping, ID entropy
 ├── requirements.txt
 └── .gitignore           # *.db, __pycache__, .venv
 ```
@@ -106,7 +106,7 @@ pastebin-service/
 pytest tests/ -v
 ```
 
-10 tests, all passing (verified 3 Dec 2026, FastAPI 0.165.0, pytest 9.2.0): the create → view → raw flow; the default 1-day expiry and `never` expiry; the view counter incrementing on HTML views only (raw views do not count); an expired paste returning 410 (created by inserting a past-expiry row directly into the test DB); expired pastes being swept out of the home listing; unknown ids returning 404; and empty content / bad expiry values returning 422.
+12 tests, all passing (verified 14 Dec 2026, FastAPI 0.165.0, pytest 9.2.0): the create → view → raw flow; the default 1-day expiry and `never` expiry; the view counter incrementing on HTML views only (raw views do not count); an expired paste returning 410 (created by inserting a past-expiry row directly into the test DB); expired pastes being swept out of the home listing; unknown ids returning 404; and empty content / bad expiry values returning 422; a script-tag paste title rendering escaped on the home page; and paste IDs carrying 128 bits of entropy (22 url-safe characters).
 
 ## Limits
 
