@@ -11,6 +11,7 @@ Run:
     uvicorn app.main:app --reload
 """
 
+import html
 import secrets
 import sqlite3
 from contextlib import contextmanager
@@ -42,7 +43,7 @@ def init_db(path: Path = DB_PATH) -> None:
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS pastes (
-                id         TEXT PRIMARY KEY,   -- short random id, e.g. 'k7Q2xP9a'
+                id         TEXT PRIMARY KEY,   -- random url-safe id, 22 chars
                 title      TEXT    NOT NULL DEFAULT '',
                 content    TEXT    NOT NULL,
                 created_at TEXT    NOT NULL,   -- ISO 8601 UTC
@@ -76,8 +77,9 @@ def sweep_expired(conn: sqlite3.Connection) -> None:
 
 
 def new_id() -> str:
-    """8 URL-safe characters — ~2^47 combinations, plenty for a demo."""
-    return secrets.token_urlsafe(6)[:8]
+    """22 URL-safe characters from 16 random bytes (128 bits) — paste
+    links are public-by-link, so IDs must not be guessable."""
+    return secrets.token_urlsafe(16)
 
 
 def iso(dt: datetime | None) -> str | None:
@@ -141,13 +143,22 @@ def make_paste(conn, content: str, title: str, expires_in: str) -> dict:
     delta = EXPIRIES[expires_in]
     now = datetime.now(timezone.utc)
     expires_at = now + delta if delta else None
-    paste_id = new_id()
-    conn.execute(
-        "INSERT INTO pastes (id, title, content, created_at, expires_at)"
-        " VALUES (?, ?, ?, ?, ?)",
-        (paste_id, title, content, now.isoformat(), iso(expires_at)),
-    )
-    conn.commit()
+    # A random ID can (very rarely) collide with an existing one —
+    # regenerate and retry instead of failing the request.
+    for _ in range(5):
+        paste_id = new_id()
+        try:
+            conn.execute(
+                "INSERT INTO pastes (id, title, content, created_at, expires_at)"
+                " VALUES (?, ?, ?, ?, ?)",
+                (paste_id, title, content, now.isoformat(), iso(expires_at)),
+            )
+            conn.commit()
+            break
+        except sqlite3.IntegrityError:
+            conn.rollback()
+    else:
+        raise HTTPException(status_code=500, detail="could not allocate paste id")
     return {"id": paste_id, "expires_at": iso(expires_at)}
 
 
@@ -220,7 +231,7 @@ def home():
             " ORDER BY created_at DESC LIMIT 20"
         ).fetchall()
     items = "".join(
-        f'<li><a href="/p/{r["id"]}">{r["title"] or r["id"]}</a>'
+        f'<li><a href="/p/{r["id"]}">{html.escape(r["title"] or r["id"])}</a>'
         f' <span class="meta">({r["views"]} views, {r["created_at"][:16]} UTC)</span></li>'
         for r in rows
     ) or "<li>No pastes yet — be the first.</li>"
